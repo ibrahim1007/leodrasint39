@@ -15,8 +15,6 @@
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@200;300;400;500;600;700&family=Playfair+Display:ital,wght@0,400;0,600;0,700;1,400&display=swap" rel="stylesheet">
     
     <!-- Memuat Library Eksternal -->
-    
-    <!-- Memuat Library Eksternal -->
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
@@ -1157,21 +1155,47 @@
                 if(desktopInfo) desktopInfo.textContent = "Mode Tamu";
             } else {
                 try {
-                    const user = JSON.parse(userStr);
+                    let user = JSON.parse(userStr);
                     const provider = user.provider || "Akun";
                     const emailOrName = user.email || user.name || "User";
-                    const infoString = `${provider} • ${emailOrName}`;
-                    const timeString = user.timestamp || "Waktu tidak tersedia";
+                    
+                    // --- PERBAIKAN: LOGIKA WAKTU PENDAFTARAN OTOMATIS ---
+                    // Cek jika timestamp belum ada, buat sekarang (Self-Healing)
+                    if (!user.timestamp) {
+                        const now = new Date();
+                        const months = ['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
+                        
+                        // Format: Jam:Menit
+                        const timeStr = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+                        // Format: Tanggal Bulan Tahun
+                        const dateStr = `${now.getDate()} ${months[now.getMonth()]} ${now.getFullYear()}`;
+                        
+                        // Gabungkan: "14:30, 20 Januari 2026"
+                        user.timestamp = `${timeStr}, ${dateStr}`;
+                        
+                        // Simpan kembali ke LocalStorage agar permanen
+                        localStorage.setItem("user", JSON.stringify(user));
+                    }
 
-                    // Update Tampilan Desktop
+                    const infoString = `${provider} • ${emailOrName}`;
+                    const timeString = user.timestamp;
+
+                    // Update UI Desktop
                     const desktopInfo = document.getElementById('desktop-user-info');
                     if(desktopInfo) desktopInfo.textContent = infoString;
 
-                    // Update Tampilan Mobile
+                    // Update UI Mobile
                     const mobileInfo = document.getElementById('mobile-user-info');
                     const mobileTime = document.getElementById('mobile-user-time');
+                    
                     if(mobileInfo) mobileInfo.textContent = infoString;
-                    if(mobileTime) mobileTime.textContent = timeString;
+                    
+                    // Tampilkan Waktu Pendaftaran
+                    if(mobileTime) {
+                        mobileTime.textContent = timeString;
+                        // Styling agar terlihat jelas (Override class lama)
+                        mobileTime.className = "text-xs font-mono text-slate-600 font-bold tracking-tight";
+                    }
                 } catch(e) { console.error("Error parsing user data", e); }
             }
         });

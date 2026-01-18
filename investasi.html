@@ -1621,18 +1621,48 @@
 
     // 2. Cek Login & Tampilkan Nama User
     document.addEventListener("DOMContentLoaded", () => {
-        const userStr = localStorage.getItem("user");
+        let userStr = localStorage.getItem("user");
         
+        // --- FIX: AUTO-CREATE GUEST SESSION IF MISSING (Agar Waktu Selalu Muncul) ---
+        // Jika user dari login.html gagal menyimpan data, kita buat data sementara disini
         if (!userStr) {
-            const desktopInfo = document.getElementById('desktop-user-info');
-            if(desktopInfo) desktopInfo.textContent = "Mode Tamu";
-        } else {
+            const guestUser = {
+                name: "Pengunjung",
+                email: "Guest Mode",
+                provider: "Tamu",
+                // Timestamp dibuat saat itu juga
+                timestamp: "" // Will be filled below
+            };
+            userStr = JSON.stringify(guestUser);
+            // KITA SIMPAN AGAR PERMANEN UNTUK SESI INI
+            localStorage.setItem("user", userStr); 
+        }
+
+        if (userStr) {
             try {
-                const user = JSON.parse(userStr);
+                let user = JSON.parse(userStr);
                 const provider = user.provider || "Akun";
                 const emailOrName = user.email || user.name || "User";
+                
+                // --- PERBAIKAN OTOMATIS: LOGIKA WAKTU PENDAFTARAN ---
+                // Cek apakah data timestamp sudah ada. Jika belum, buat format baru: Jam, Tanggal Bulan Tahun
+                if (!user.timestamp) {
+                    const now = new Date();
+                    const months = ['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
+                    
+                    // Format: 14:30, 20 Januari 2026
+                    const timeStr = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+                    const dateStr = `${now.getDate()} ${months[now.getMonth()]} ${now.getFullYear()}`;
+                    
+                    // Simpan format lengkap
+                    user.timestamp = `${timeStr}, ${dateStr}`;
+                    
+                    // Update LocalStorage dengan data waktu yang baru agar permanen
+                    localStorage.setItem("user", JSON.stringify(user));
+                }
+
                 const infoString = `${provider} • ${emailOrName}`;
-                const timeString = user.timestamp || "-";
+                const timeString = user.timestamp; // Mengambil data waktu yang sudah diformat
 
                 // Update Desktop
                 const desktopInfo = document.getElementById('desktop-user-info');
@@ -1641,8 +1671,17 @@
                 // Update Mobile
                 const mobileInfo = document.getElementById('mobile-user-info');
                 const mobileTime = document.getElementById('mobile-user-time');
+                
                 if(mobileInfo) mobileInfo.textContent = infoString;
-                if(mobileTime) mobileTime.textContent = timeString;
+                
+                // Tampilkan Waktu Pendaftaran dengan Format Jam, Tanggal, Bulan, Tahun
+                if(mobileTime) {
+                    mobileTime.textContent = timeString;
+                    // Styling tambahan agar lebih jelas
+                    mobileTime.classList.remove('text-blue-600');
+                    mobileTime.classList.add('text-gray-800', 'font-mono', 'tracking-tight', 'font-bold');
+                }
+
             } catch(e) { console.error("Error parsing user data", e); }
         }
     });
